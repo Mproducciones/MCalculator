@@ -1,0 +1,24 @@
+# Archivos generados por el sistema
+.DS_Store
+Thumbs.db
+
+# Archivos de log
+*.log
+
+# Archivos temporales
+*.tmp
+*.temp
+
+# Editor de código
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Node modules (si se agregara en el futuro)
+node_modules/
+
+# Archivos de configuración local
+.env
+.env.local
+.env.*.local

@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Calculadora Mágica</title>
+  
+  <!-- PWA Manifest -->
+  <link rel="manifest" href="manifest.json">
+  
+  <!-- Iconos para PWA -->
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Calculadora Mágica">
+  
+  <!-- Pantalla completa -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#000000">
+  
+  <!-- Prevenir zoom y scroll -->
+  <meta name="format-detection" content="telephone=no">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    html, body { 
+      height: 100%; 
+      background: #000; 
+      overflow: hidden; 
+      font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', sans-serif;
+    }
+    
+    .calculator {
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background: #000;
+      position: relative;
+    }
+    
+    .display {
+      height: 40vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: flex-end;
+      padding: 24px;
+      color: #fff;
+      background: #000;
+      position: relative;
+    }
+    
+    .display-main {
+      font-size: 96px;
+      font-weight: 300;
+      letter-spacing: -2px;
+      line-height: 1;
+      margin-bottom: 8px;
+      transition: all 0.3s ease;
+      word-wrap: break-word;
+      word-break: break-all;
+      max-width: 100%;
+      overflow-wrap: break-word;
+    }
+    
+    @media (max-width: 414px) {
+      .display-main {
+        font-size: clamp(48px, 8vw, 96px);
+      }
+    }
+    
+    .display-history {
+      font-size: 18px;
+      color: #8e8e93;
+      margin-bottom: 8px;
+      min-height: 24px;
+    }
+    
+    .keypad {
+      flex: 1;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      padding: 12px;
+      padding-bottom: 40px;
+      background: #000;
+    }
+    
+    .btn {
+      border-radius: 50%;
+      border: none;
+      font-size: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      color: #fff;
+      font-weight: 400;
+    }
+    
+    .btn:active { 
+      opacity: 0.7; 
+      transform: scale(0.95);
+    }
+    
+    .btn:disabled { 
+      opacity: 1; 
+      cursor: default; 
+      pointer-events: auto;
+      filter: none;
+    }
+    
+    .btn-gray { 
+      background: #a5a5a5; 
+      color: #000; 
+      font-size: 32px;
+    }
+    
+    .btn-dark { 
+      background: #333333; 
+    }
+    
+    .btn-orange { 
+      background: #ff9500; 
+      font-size: 42px;
+    }
+    
+    .btn-zero { 
+      grid-column: span 2; 
+      border-radius: 50px; 
+      justify-content: flex-start; 
+      padding-left: 42px;
+    }
+    
+    /* Input invisible para configurar números */
+    .hidden-input-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0, 0, 0, 0.9);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 5000;
+    }
+    
+    .hidden-input-overlay.show {
+      display: flex;
+    }
+    
+    .hidden-input-container {
+      background: rgba(255, 255, 255, 0.1);
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      border-radius: 20px;
+      padding: 30px;
+      backdrop-filter: blur(10px);
+    }
+    
+    .hidden-input {
+      background: rgba(255, 255, 255, 0.9);
+      border: 2px solid rgba(52, 199, 89, 0.5);
+      color: #000;
+      caret-color: #34c759;
+      font-size: 24px;
+      width: 200px;
+      text-align: center;
+      outline: none;
+      border-radius: 10px;
+      padding: 10px;
+    }
+    
+    .hidden-input::placeholder {
+      color: rgba(0, 0, 0, 0.3);
+    }
+    
+    .hidden-input-hint {
+      color: rgba(255, 255, 255, 0.6);
+      font-size: 14px;
+      text-align: center;
+      margin-top: 10px;
+    }
+    /* Eliminar indicadores visibles */
+    
+    /* Eliminar estilos de botones mágicos visibles */
+    
+    /* Efectos mágicos */
+    .magic-particle {
+      position: fixed;
+      font-size: 72px;
+      font-weight: bold;
+      color: #34c759;
+      pointer-events: none;
+      z-index: 2000;
+      animation: magicAppear 1.5s ease-out forwards;
+      text-shadow: 0 0 30px rgba(52, 199, 89, 0.8);
+    }
+    
+    @keyframes magicAppear {
+      0% {
+        transform: scale(0) rotate(0deg);
+        opacity: 0;
+      }
+      50% {
+        transform: scale(1.5) rotate(180deg);
+        opacity: 1;
+      }
+      100% {
+        transform: scale(1) rotate(360deg);
+        opacity: 1;
+      }
+    }
+    
+    /* Números que aparecen en la pantalla - estilo display calculadora */
+    .screen-number {
+      position: fixed;
+      font-size: 95px;
+      font-weight: 300;
+      color: #fff;
+      letter-spacing: -2px;
+      pointer-events: none;
+      z-index: 1000;
+      /* Sin fondo, sin animación */
+    }
+    
+    /* Responsive para móvil */
+    @media (max-width: 768px) {
+      .screen-number {
+        font-size: 46px;
+      }
+    }
+    
+    
+    /* Control panel para el mago */
+    .control-panel {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(255, 255, 255, 0.95);
+      border-radius: 20px;
+      padding: 30px;
+      display: none;
+      flex-direction: column;
+      gap: 15px;
+      z-index: 3000;
+      min-width: 280px;
+      max-width: 90vw;
+      box-sizing: border-box;
+    }
+    
+    .control-panel.show {
+      display: flex;
+    }
+    
+    .control-title {
+      font-size: 20px;
+      font-weight: 600;
+      color: #000;
+      margin-bottom: 10px;
+    }
+    
+    .control-input {
+      padding: 12px;
+      border: 2px solid #e0e0e0;
+      border-radius: 10px;
+      font-size: 18px;
+      color: #000;
+      background: white;
+      width: 100%;
+      box-sizing: border-box;
+    }
+    
+    .control-buttons {
+      display: flex;
+      gap: 10px;
+    }
+    
+    .control-btn {
+      flex: 1;
+      padding: 12px;
+      border: none;
+      border-radius: 10px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+    
+    .control-btn.primary {
+      background: #007aff;
+      color: white;
+    }
+    
+    .control-btn.secondary {
+      background: #e0e0e0;
+      color: #000;
+    }
+    
+    .number-queue {
+      display: flex;
+      gap: 10px;
+      margin: 10px 0;
+    }
+    
+    .queued-number {
+      width: 40px;
+      height: 40px;
+      background: #f0f0f0;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      font-weight: 600;
+      color: #000;
+    }
+    
+    body {
+      margin: 0;
+      padding: 0;
+      background: #000;
+      color: #fff;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      height: 100vh;
+      overflow: hidden;
+      position: fixed;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      -webkit-touch-callout: none;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+    
+    .calculator {
+      width: 100%;
+      max-width: 414px;
+      height: 100vh;
+      background: #000;
+      border-radius: 0;
+      padding: 0;
+      box-shadow: none;
+      display: flex;
+      flex-direction: column;
+      margin: 0 auto;
+    }
+  </style>
+</head>
+<body>
+  
+  <div class="calculator">
+    <div class="display">
+      <div class="display-history" id="history"></div>
+      <div class="display-main" id="main">0</div>
+    </div>
+    
+    <div class="keypad">
+      <button class="btn btn-gray" onclick="clearAll()">AC</button>
+      <button class="btn btn-gray" onclick="toggleSign()">+/-</button>
+      <button class="btn btn-gray" onclick="percentage()">%</button>
+      <button class="btn btn-orange" onclick="setOp('/')">÷</button>
+      
+      <button class="btn btn-dark" onclick="addDigit('7')">7</button>
+      <button class="btn btn-dark" onclick="addDigit('8')">8</button>
+      <button class="btn btn-dark" onclick="addDigit('9')">9</button>
+      <button class="btn btn-orange" onclick="setOp('*')">×</button>
+      
+      <button class="btn btn-dark" onclick="addDigit('4')">4</button>
+      <button class="btn btn-dark" onclick="addDigit('5')">5</button>
+      <button class="btn btn-dark" onclick="addDigit('6')">6</button>
+      <button class="btn btn-orange" onclick="setOp('-')">−</button>
+      
+      <button class="btn btn-dark" onclick="addDigit('1')">1</button>
+      <button class="btn btn-dark" onclick="addDigit('2')">2</button>
+      <button class="btn btn-dark" onclick="addDigit('3')">3</button>
+      <button class="btn btn-orange" onclick="setOp('+')">+</button>
+      
+      <button class="btn btn-dark btn-zero" onclick="addDigit('0')">0</button>
+      <button class="btn btn-dark" onclick="addDigit('.')">.</button>
+      <button class="btn btn-orange" onclick="calculate()">=</button>
+    </div>
+  </div>
+  
+  
+  <!-- Input invisible para configuración -->
+  <div class="hidden-input-overlay" id="hiddenInputOverlay">
+    <div class="hidden-input-container">
+      <input type="text" class="hidden-input" id="hiddenInput" placeholder="" maxlength="20" />
+      <div class="hidden-input-hint">Escribe los números y presiona Enter</div>
+    </div>
+  </div>
+
+  <script>
+    // Estado de la calculadora
+    let display = '0';
+    let history = '';
+    let firstNum = null;
+    let operator = null;
+    let newNumber = true;
+    let magicMode = false;
+    let magicNumbers = [];
+    let currentMagicIndex = 0;
+    
+    // Variables para detección de gestos
+    let touchStartCount = 0;
+    let touchStartTimer = null;
+    let gestureStartTime = 0;
+    let touchX = 0;
+    let touchY = 0;
+    let swipeStartX = 0;
+    let swipeStartY = 0;
+    let swipeEndX = 0;
+    let swipeEndY = 0;
+    let customNumberOrder = []; // Orden personalizado de números
+    let magicConfigured = false;
+    let touchesRemaining = 0;
+    
+    // Elementos DOM
+    const mainDisplay = document.getElementById('main');
+    const historyDisplay = document.getElementById('history');
+    const hiddenInputOverlay = document.getElementById('hiddenInputOverlay');
+    const hiddenInput = document.getElementById('hiddenInput');
+    
+    function updateDisplay() {
+      mainDisplay.textContent = display;
+      historyDisplay.textContent = history;
+    }
+    
+    function addDigit(digit) {
+      if (magicMode) return; // En modo mago no se puede escribir normalmente
+      
+      if (newNumber) {
+        display = digit === '.' ? '0.' : digit;
+        newNumber = false;
+      } else {
+        if (digit === '.' && display.includes('.')) return;
+        if (display === '0' && digit !== '.') {
+          display = digit;
+        } else {
+          display += digit;
+        }
+      }
+      updateDisplay();
+    }
+    
+    function clearAll() {
+      display = '0';
+      history = '';
+      firstNum = null;
+      operator = null;
+      newNumber = true;
+      updateDisplay();
+      
+      // Limpiar números de la pantalla también
+      clearScreenNumbers();
+    }
+    
+    function toggleSign() {
+      if (display !== '0') {
+        display = display.startsWith('-') ? display.slice(1) : '-' + display;
+        updateDisplay();
+      }
+    }
+    
+    function percentage() {
+      display = String(parseFloat(display) / 100);
+      updateDisplay();
+    }
+    
+    function setOp(op) {
+      if (operator && !newNumber) {
+        calculate();
+      }
+      firstNum = parseFloat(display);
+      operator = op;
+      history = display + ' ' + op;
+      newNumber = true;
+      updateDisplay();
+    }
+    
+    function calculate() {
+      if (!operator || firstNum === null) return;
+      
+      const secondNum = parseFloat(display);
+      let result;
+      
+      switch (operator) {
+        case '+': result = firstNum + secondNum; break;
+        case '-': result = firstNum - secondNum; break;
+        case '*': result = firstNum * secondNum; break;
+        case '/': result = firstNum / secondNum; break;
+      }
+      
+      history = '';
+      display = String(result);
+      firstNum = null;
+      operator = null;
+      newNumber = true;
+      updateDisplay();
+    }
+    
+    // Funciones mágicas completamente invisibles
+    function activateMagicMode() {
+      magicMode = true;
+      magicConfigured = false;
+      touchesRemaining = 0;
+      
+      // NO deshabilitar botones - permanecen habilitados
+    }
+    
+    function exitMagicMode() {
+      magicMode = false;
+      magicNumbers = [];
+      currentMagicIndex = 0;
+      customNumberOrder = [];
+      magicConfigured = false;
+      touchesRemaining = 0;
+      
+      // Limpiar números de la pantalla
+      clearScreenNumbers();
+      
+      // Los botones ya están habilitados - no hacer nada
+    }
+    
+    function clearScreenNumbers() {
+      const numbers = document.querySelectorAll('.screen-number');
+      numbers.forEach(num => num.remove());
+    }
+    
+    function showHiddenInput() {
+      hiddenInputOverlay.classList.add('show');
+      hiddenInput.value = '';
+      hiddenInput.focus();
+    }
+    
+    function hideHiddenInput() {
+      hiddenInputOverlay.classList.remove('show');
+    }
+    
+    function setMagicNumbers() {
+      const input = hiddenInput.value.trim();
+      if (input) {
+        // Guardar orden personalizado
+        customNumberOrder = input.split('').filter(char => !isNaN(char));
+        magicNumbers = [...customNumberOrder]; // Copiar para el truco
+        currentMagicIndex = 0;
+        magicConfigured = true;
+        touchesRemaining = magicNumbers.length;
+        hideHiddenInput();
+        clearAll(); // Limpiar display para empezar el truco
+      }
+    }
+    
+    function performMagicGesture(touchPosX, touchPosY) {
+      if (!magicConfigured || touchesRemaining <= 0 || currentMagicIndex >= magicNumbers.length) {
+        return;
+      }
+      
+      const nextNumber = magicNumbers[currentMagicIndex];
+      
+      // Los primeros 2 números van al display, el resto a la posición presionada
+      if (currentMagicIndex < 2) {
+        // Agregar al display como normalmente
+        if (newNumber) {
+          display = nextNumber;
+          newNumber = false;
+        } else {
+          display += nextNumber;
+        }
+        updateDisplay();
+      } else {
+        // Crear número en la posición exacta donde se presionó
+        createScreenNumber(nextNumber, touchPosX, touchPosY, currentMagicIndex);
+      }
+      
+      currentMagicIndex++;
+      touchesRemaining--;
+      
+      if (touchesRemaining === 0) {
+        // Todos los números usados - mantener modo mago activo
+      }
+    }
+    
+    function createScreenNumber(number, x, y, index) {
+      const numberElement = document.createElement('div');
+      numberElement.className = 'screen-number';
+      numberElement.textContent = number;
+      
+      // Determinar tamaño según dispositivo
+      const isMobile = window.innerWidth <= 768;
+      const fontSize = isMobile ? 46 : 95;
+      const centerOffset = fontSize / 2;
+      
+      // Posicionar exactamente donde se presionó (centrado)
+      numberElement.style.left = (x - centerOffset) + 'px';
+      numberElement.style.top = (y - centerOffset) + 'px';
+      
+      // Si es el tercer número (índice 2), hacerlo levemente torcido
+      if (index === 2) {
+        numberElement.style.transform = 'rotate(-15deg)';
+      }
+      
+      document.body.appendChild(numberElement);
+      
+      // El número permanece en la pantalla sin animación
+    }
+    
+    function showOverlay(title, message) {
+      // Crear overlay temporal
+      const overlay = document.createElement('div');
+      overlay.style.cssText = `
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        background: rgba(0, 0, 0, 0.9);
+        color: white;
+        padding: 30px;
+        border-radius: 20px;
+        text-align: center;
+        z-index: 5000;
+        animation: fadeIn 0.3s ease;
+      `;
+      
+      overlay.innerHTML = `
+        <div style="font-size: 18px; margin-bottom: 10px; opacity: 0.7;">${title}</div>
+        <div style="font-size: 24px; font-weight: 600;">${message}</div>
+      `;
+      
+      document.body.appendChild(overlay);
+      
+      setTimeout(() => {
+        overlay.style.animation = 'fadeOut 0.3s ease';
+        setTimeout(() => overlay.remove(), 300);
+      }, 2000);
+    }
+    
+    // Sistema simplificado de gestos y mouse
+    document.addEventListener('touchstart', handleSimpleTouchStart, { passive: false });
+    document.addEventListener('touchend', handleSimpleTouchEnd, { passive: false });
+    document.addEventListener('contextmenu', handleRightClick); // Para PC
+    document.addEventListener('click', handleLeftClick); // Para magia en PC
+    
+    // Manejar clic derecho para PC
+    function handleRightClick(e) {
+      e.preventDefault(); // Evitar menú contextual
+      console.log('Right click detected - showing config');
+      if (!magicMode) {
+        activateMagicMode();
+      }
+      showHiddenInput();
+    }
+    
+    // Manejar clic izquierdo para magia en PC
+    function handleLeftClick(e) {
+      if (magicMode && magicConfigured && touchesRemaining > 0) {
+        // Verificar que no sea un botón de la calculadora
+        if (!e.target.classList.contains('btn')) {
+          e.preventDefault();
+          const clickPosX = e.clientX;
+          const clickPosY = e.clientY;
+          performMagicGesture(clickPosX, clickPosY);
+        }
+      }
+    }
+    
+    function handleSimpleTouchStart(e) {
+      const touchCount = e.touches.length;
+      
+      if (touchCount === 2) {
+        // 2 dedos presionados - iniciar timer
+        e.preventDefault();
+        console.log('2 fingers pressed - starting timer');
+        
+        if (touchStartTimer) clearTimeout(touchStartTimer);
+        
+        touchStartTimer = setTimeout(() => {
+          console.log('2 fingers held for 1 second - activating config');
+          if (!magicMode) {
+            activateMagicMode();
+          }
+          showHiddenInput();
+        }, 1000); // 1 segundo
+      } else if (touchCount === 1 && magicMode && magicConfigured && touchesRemaining > 0) {
+        // 1 dedo para hacer magia - solo guardar posición
+        e.preventDefault();
+        touchX = e.touches[0].clientX;
+        touchY = e.touches[0].clientY;
+        console.log('1 finger touched - position saved');
+      }
+    }
+    
+    function handleSimpleTouchEnd(e) {
+      if (e.touches.length < 2 && touchStartTimer) {
+        // Se soltaron los dedos antes de 1 segundo
+        clearTimeout(touchStartTimer);
+        touchStartTimer = null;
+        console.log('Fingers released too early');
+      }
+      
+      // Si fue un toque de 1 dedo y estamos en modo mago
+      if (e.changedTouches.length === 1 && magicMode && magicConfigured && touchesRemaining > 0) {
+        const touchPosX = e.changedTouches[0].clientX;
+        const touchPosY = e.changedTouches[0].clientY;
+        performMagicGesture(touchPosX, touchPosY);
+        console.log('1 finger released - magic gesture performed');
+      }
+    }
+    
+    // Manejar input invisible
+    hiddenInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        setMagicNumbers();
+      } else if (e.key === 'Escape') {
+        hideHiddenInput();
+      }
+    });
+    
+    // Cerrar input invisible al hacer clic fuera
+    hiddenInputOverlay.addEventListener('click', (e) => {
+      if (e.target === hiddenInputOverlay) {
+        hideHiddenInput();
+      }
+    });
+    
+    // Touch support para botones
+    document.querySelectorAll('.btn').forEach(btn => {
+      btn.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        if (!btn.disabled) {
+          btn.click();
+        }
+      });
+    });
+    
+    // CSS animations
+    const style = document.createElement('style');
+    style.textContent = `
+      @keyframes fadeIn {
+        from { opacity: 0; transform: translate(-50%, -50%) scale(0.9); }
+        to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+      }
+      @keyframes fadeOut {
+        from { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+        to { opacity: 0; transform: translate(-50%, -50%) scale(0.9); }
+      }
+    `;
+    document.head.appendChild(style);
+  </script>
+</body>
+</html>

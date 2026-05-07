@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+  <title>Calculadora</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    html, body { height: 100%; background: #000; overflow: hidden; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    
+    .calculator {
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background: #000;
+    }
+    
+    .display {
+      height: 35vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: flex-end;
+      padding: 20px;
+      color: #fff;
+      background: #000;
+    }
+    
+    .display-history {
+      font-size: 24px;
+      color: #8e8e93;
+      margin-bottom: 8px;
+      min-height: 30px;
+    }
+    
+    .display-main {
+      font-size: 80px;
+      font-weight: 300;
+      letter-spacing: 2px;
+    }
+    
+    .keypad {
+      flex: 1;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      padding: 12px;
+      padding-bottom: 40px;
+    }
+    
+    .btn {
+      border-radius: 50%;
+      border: none;
+      font-size: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: opacity 0.1s;
+      color: #fff;
+    }
+    
+    .btn:active { opacity: 0.6; }
+    
+    .btn-gray { background: #a5a5a5; color: #000; }
+    .btn-dark { background: #333; }
+    .btn-orange { background: #ff9f0a; }
+    .btn-zero { grid-column: span 2; border-radius: 50px; justify-content: flex-start; padding-left: 35px; }
+    
+    .magic-indicator {
+      position: fixed;
+      top: 10px;
+      left: 10px;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #333;
+      transition: background 0.3s;
+    }
+    
+    .magic-indicator.active { background: #34c759; }
+    
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.95);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      text-align: center;
+      padding: 40px;
+      z-index: 100;
+    }
+    
+    .overlay.show { display: flex; }
+    
+    .overlay-title {
+      font-size: 16px;
+      text-transform: uppercase;
+      letter-spacing: 3px;
+      opacity: 0.6;
+      margin-bottom: 20px;
+    }
+    
+    .overlay-value {
+      font-size: 72px;
+      font-weight: 200;
+      margin-bottom: 30px;
+    }
+    
+    .overlay-hint {
+      font-size: 14px;
+      opacity: 0.5;
+    }
+    
+    .hidden-command {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #1c1c1e;
+      padding: 20px;
+      transform: translateY(100%);
+      transition: transform 0.3s;
+      z-index: 50;
+    }
+    
+    .hidden-command.show { transform: translateY(0); }
+    
+    .hidden-command input {
+      width: 100%;
+      background: #2c2c2e;
+      border: none;
+      border-radius: 10px;
+      padding: 15px;
+      color: #fff;
+      font-size: 18px;
+      outline: none;
+    }
+    
+    .virtual-calculator {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 300px;
+      height: 400px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      border-radius: 20px;
+      backdrop-filter: blur(10px);
+      display: none;
+      flex-direction: column;
+      padding: 20px;
+      z-index: 200;
+    }
+    
+    .virtual-calculator.show {
+      display: flex;
+    }
+    
+    .virtual-display {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    
+    .virtual-slot {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 36px;
+      color: #fff;
+      font-weight: 300;
+      position: relative;
+      overflow: hidden;
+    }
+    
+    .virtual-slot.filled {
+      background: rgba(52, 199, 89, 0.2);
+      border-color: #34c759;
+    }
+    
+    .virtual-controls {
+      display: flex;
+      gap: 10px;
+    }
+    
+    .virtual-btn {
+      flex: 1;
+      padding: 12px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      border-radius: 10px;
+      color: #fff;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+    
+    .virtual-btn:hover {
+      background: rgba(255, 255, 255, 0.2);
+    }
+    
+    .gesture-hint {
+      position: fixed;
+      bottom: 100px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(0, 0, 0, 0.8);
+      color: #fff;
+      padding: 15px 25px;
+      border-radius: 25px;
+      font-size: 14px;
+      opacity: 0;
+      transition: opacity 0.3s;
+      pointer-events: none;
+      z-index: 300;
+    }
+    
+    .gesture-hint.show {
+      opacity: 1;
+    }
+    
+    .number-particle {
+      position: fixed;
+      font-size: 48px;
+      font-weight: bold;
+      color: #34c759;
+      pointer-events: none;
+      z-index: 400;
+      animation: transferNumber 1s ease-out forwards;
+    }
+    
+    @keyframes transferNumber {
+      0% {
+        transform: scale(1) translate(0, 0);
+        opacity: 1;
+      }
+      50% {
+        transform: scale(1.5) translate(var(--mid-x), var(--mid-y));
+        opacity: 0.8;
+      }
+      100% {
+        transform: scale(1) translate(var(--end-x), var(--end-y));
+        opacity: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="magic-indicator" id="indicator"></div>
+  
+  <div class="calculator">
+    <div class="display">
+      <div class="display-history" id="history"></div>
+      <div class="display-main" id="main">0</div>
+    </div>
+    
+    <div class="keypad">
+      <button class="btn btn-gray" onclick="clearAll()">AC</button>
+      <button class="btn btn-gray" onclick="toggleSign()">+/-</button>
+      <button class="btn btn-gray" onclick="percentage()">%</button>
+      <button class="btn btn-orange" onclick="setOp('/')">÷</button>
+      
+      <button class="btn btn-dark" onclick="addDigit('7')">7</button>
+      <button class="btn btn-dark" onclick="addDigit('8')">8</button>
+      <button class="btn btn-dark" onclick="addDigit('9')">9</button>
+      <button class="btn btn-orange" onclick="setOp('*')">×</button>
+      
+      <button class="btn btn-dark" onclick="addDigit('4')">4</button>
+      <button class="btn btn-dark" onclick="addDigit('5')">5</button>
+      <button class="btn btn-dark" onclick="addDigit('6')">6</button>
+      <button class="btn btn-orange" onclick="setOp('-')">−</button>
+      
+      <button class="btn btn-dark" onclick="addDigit('1')">1</button>
+      <button class="btn btn-dark" onclick="addDigit('2')">2</button>
+      <button class="btn btn-dark" onclick="addDigit('3')">3</button>
+      <button class="btn btn-orange" onclick="setOp('+')">+</button>
+      
+      <button class="btn btn-dark btn-zero" onclick="addDigit('0')">0</button>
+      <button class="btn btn-dark" onclick="addDigit('.')">.</button>
+      <button class="btn btn-orange" onclick="calculate()">=</button>
+    </div>
+  </div>
+  
+  <div class="overlay" id="overlay">
+    <div class="overlay-title" id="overlayTitle">Resultado</div>
+    <div class="overlay-value" id="overlayValue">0</div>
+    <div class="overlay-hint">Toca para cerrar</div>
+  </div>
+  
+  <div class="hidden-command" id="hiddenCmd">
+    <input type="text" id="cmdInput" placeholder="Comando secreto..." />
+  </div>
+  
+  <div class="virtual-calculator" id="virtualCalc">
+    <div class="virtual-display" id="virtualDisplay">
+      <div class="virtual-slot" data-position="top-left" data-direction="up"></div>
+      <div class="virtual-slot" data-position="top-right" data-direction="right"></div>
+      <div class="virtual-slot" data-position="bottom-left" data-direction="left"></div>
+      <div class="virtual-slot" data-position="bottom-right" data-direction="down"></div>
+    </div>
+    <div class="virtual-controls">
+      <button class="virtual-btn" onclick="clearVirtual()">Limpiar</button>
+      <button class="virtual-btn" onclick="closeVirtual()">Cerrar</button>
+    </div>
+  </div>
+  
+  <div class="gesture-hint" id="gestureHint">
+    Desliza para transferir el último número
+  </div>
+
+  <script>
+    // Estado de la calculadora
+    let display = '0';
+    let history = '';
+    let firstNum = null;
+    let operator = null;
+    let newNumber = true;
+    let magicMode = false;
+    let forcedResult = null;
+    let transferMode = false;
+    let lastNumber = '';
+    
+    // Variables para detección de gestos
+    let touchStartX = 0;
+    let touchStartY = 0;
+    let touchEndX = 0;
+    let touchEndY = 0;
+    let gestureThreshold = 50;
+    
+    const mainDisplay = document.getElementById('main');
+    const historyDisplay = document.getElementById('history');
+    const indicator = document.getElementById('indicator');
+    const overlay = document.getElementById('overlay');
+    const overlayTitle = document.getElementById('overlayTitle');
+    const overlayValue = document.getElementById('overlayValue');
+    const hiddenCmd = document.getElementById('hiddenCmd');
+    const cmdInput = document.getElementById('cmdInput');
+    const virtualCalc = document.getElementById('virtualCalc');
+    const virtualDisplay = document.getElementById('virtualDisplay');
+    const gestureHint = document.getElementById('gestureHint');
+    
+    function updateDisplay() {
+      mainDisplay.textContent = display;
+      historyDisplay.textContent = history;
+    }
+    
+    function addDigit(digit) {
+      if (newNumber) {
+        display = digit === '.' ? '0.' : digit;
+        newNumber = false;
+      } else {
+        if (digit === '.' && display.includes('.')) return;
+        if (display === '0' && digit !== '.') {
+          display = digit;
+        } else {
+          display += digit;
+        }
+      }
+      updateDisplay();
+      checkMagicSequence();
+      
+      // Guardar el último número ingresado para transferencia
+      if (!isNaN(digit) || digit === '.') {
+        lastNumber = display;
+        if (transferMode) {
+          showGestureHint();
+        }
+      }
+    }
+    
+    function clearAll() {
+      display = '0';
+      history = '';
+      firstNum = null;
+      operator = null;
+      newNumber = true;
+      forcedResult = null;
+      // No desactivar magicMode ni transferMode al limpiar
+      lastNumber = '';
+      gestureHint.classList.remove('show');
+      updateDisplay();
+    }
+    
+    function toggleSign() {
+      if (display !== '0') {
+        display = display.startsWith('-') ? display.slice(1) : '-' + display;
+        updateDisplay();
+      }
+    }
+    
+    function percentage() {
+      display = String(parseFloat(display) / 100);
+      updateDisplay();
+    }
+    
+    function setOp(op) {
+      if (operator && !newNumber) {
+        calculate();
+      }
+      firstNum = parseFloat(display);
+      operator = op;
+      history = display + ' ' + op;
+      newNumber = true;
+      updateDisplay();
+    }
+    
+    function calculate() {
+      if (!operator || firstNum === null) return;
+      
+      const secondNum = parseFloat(display);
+      let result;
+      
+      if (magicMode && forcedResult !== null) {
+        result = forcedResult;
+      } else {
+        switch (operator) {
+          case '+': result = firstNum + secondNum; break;
+          case '-': result = firstNum - secondNum; break;
+          case '*': result = firstNum * secondNum; break;
+          case '/': result = firstNum / secondNum; break;
+        }
+      }
+      
+      history = '';
+      display = String(result);
+      firstNum = null;
+      operator = null;
+      newNumber = true;
+      updateDisplay();
+      
+      if (magicMode) {
+        showOverlay('Prediccion', display);
+        magicMode = false;
+        forcedResult = null;
+        indicator.classList.remove('active');
+      }
+    }
+    
+    function showOverlay(title, value) {
+      overlayTitle.textContent = title;
+      overlayValue.textContent = value;
+      overlay.classList.add('show');
+      
+      setTimeout(() => {
+        overlay.classList.remove('show');
+      }, 5000);
+    }
+    
+    overlay.addEventListener('click', () => {
+      overlay.classList.remove('show');
+    });
+    
+    // Secuencia secreta para activar modo magia
+    let keySequence = '';
+    function checkMagicSequence() {
+      keySequence += display.slice(-1);
+      if (keySequence.length > 10) keySequence = keySequence.slice(-10);
+      
+      // Secuencia: 1234567890 activa modo forzado
+      if (keySequence.includes('1234567890')) {
+        activateMagicMode();
+        keySequence = '';
+      }
+    }
+    
+    function activateMagicMode() {
+      magicMode = true;
+      indicator.classList.add('active');
+      hiddenCmd.classList.add('show');
+      cmdInput.focus();
+    }
+    
+    // Comandos secretos
+    cmdInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        const cmd = cmdInput.value.trim();
+        
+        if (cmd.startsWith('force=')) {
+          forcedResult = parseFloat(cmd.split('=')[1]);
+          showOverlay('Forzado', forcedResult);
+        } else if (cmd === 'time') {
+          const now = new Date();
+          forcedResult = now.getHours() * 100 + now.getMinutes();
+          showOverlay('Hora', forcedResult);
+        } else if (cmd === 'date') {
+          const now = new Date();
+          forcedResult = now.getDate() * 100 + now.getMonth() + 1;
+          showOverlay('Fecha', forcedResult);
+        } else if (cmd === 'random') {
+          forcedResult = Math.floor(Math.random() * 90000) + 10000;
+          showOverlay('Aleatorio', forcedResult);
+        } else if (cmd === 'reset') {
+          clearAll();
+        } else if (cmd === 'transfer') {
+          activateTransferMode();
+        }
+        
+        cmdInput.value = '';
+        hiddenCmd.classList.remove('show');
+      }
+    });
+    
+    // Secuencia secreta con botones: presionar AC 3 veces rapido activa modo
+    let acClicks = 0;
+    let acTimer = null;
+    
+    const originalClear = clearAll;
+    clearAll = function() {
+      acClicks++;
+      if (acTimer) clearTimeout(acTimer);
+      
+      if (acClicks >= 3) {
+        acClicks = 0;
+        activateMagicMode();
+        return;
+      }
+      
+      acTimer = setTimeout(() => {
+        acClicks = 0;
+      }, 500);
+      
+      originalClear();
+    };
+    
+    // Touch support
+    document.querySelectorAll('.btn').forEach(btn => {
+      btn.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        btn.click();
+      });
+    });
+    
+    // Sistema de detección de gestos
+    document.addEventListener('touchstart', handleTouchStart, { passive: false });
+    document.addEventListener('touchend', handleTouchEnd, { passive: false });
+    document.addEventListener('touchmove', handleTouchMove, { passive: false });
+    document.addEventListener('mousedown', handleMouseDown);
+    document.addEventListener('mouseup', handleMouseUp);
+    
+    function handleTouchStart(e) {
+      if (!transferMode) return;
+      e.preventDefault();
+      const touch = e.touches[0];
+      touchStartX = touch.clientX;
+      touchStartY = touch.clientY;
+      console.log('Touch start:', touchStartX, touchStartY);
+    }
+    
+    function handleTouchMove(e) {
+      if (!transferMode) return;
+      e.preventDefault();
+    }
+    
+    function handleTouchEnd(e) {
+      if (!transferMode) return;
+      e.preventDefault();
+      const touch = e.changedTouches[0];
+      touchEndX = touch.clientX;
+      touchEndY = touch.clientY;
+      console.log('Touch end:', touchEndX, touchEndY);
+      handleGesture();
+    }
+    
+    function handleMouseDown(e) {
+      if (!transferMode) return;
+      touchStartX = e.clientX;
+      touchStartY = e.clientY;
+    }
+    
+    function handleMouseUp(e) {
+      if (!transferMode) return;
+      touchEndX = e.clientX;
+      touchEndY = e.clientY;
+      handleGesture();
+    }
+    
+    function handleGesture() {
+      const deltaX = touchEndX - touchStartX;
+      const deltaY = touchEndY - touchStartY;
+      
+      console.log('Gesture delta:', deltaX, deltaY);
+      
+      if (Math.abs(deltaX) < gestureThreshold && Math.abs(deltaY) < gestureThreshold) {
+        console.log('Gesture too small');
+        return; // No es un gesto válido
+      }
+      
+      let direction = '';
+      if (Math.abs(deltaX) > Math.abs(deltaY)) {
+        // Gesto horizontal
+        direction = deltaX > 0 ? 'right' : 'left';
+      } else {
+        // Gesto vertical
+        direction = deltaY > 0 ? 'down' : 'up';
+      }
+      
+      console.log('Detected direction:', direction);
+      transferNumber(direction);
+    }
+    
+    function transferNumber(direction) {
+      console.log('Attempting transfer to:', direction);
+      if (!lastNumber || lastNumber === '0') {
+        console.log('No number to transfer');
+        return;
+      }
+      
+      const digit = lastNumber.slice(-1); // Tomar el último dígito
+      const slot = document.querySelector(`[data-direction="${direction}"]`);
+      
+      console.log('Slot found:', slot, 'Digit:', digit);
+      
+      if (slot && !slot.classList.contains('filled')) {
+        // Crear animación de partícula
+        createNumberParticle(digit, direction);
+        
+        setTimeout(() => {
+          slot.textContent = digit;
+          slot.classList.add('filled');
+          
+          // Remover el último dígito del display
+          if (lastNumber.length > 1) {
+            lastNumber = lastNumber.slice(0, -1);
+            display = lastNumber;
+          } else {
+            lastNumber = '';
+            display = '0';
+            newNumber = true;
+          }
+          updateDisplay();
+          
+          // Ocultar hint si no hay más números
+          if (!lastNumber || lastNumber === '0') {
+            gestureHint.classList.remove('show');
+          }
+        }, 500);
+      } else {
+        console.log('Slot already filled or not found');
+      }
+    }
+    
+    function createNumberParticle(digit, direction) {
+      const particle = document.createElement('div');
+      particle.className = 'number-particle';
+      particle.textContent = digit;
+      
+      // Posición inicial (centro del display)
+      const displayRect = mainDisplay.getBoundingClientRect();
+      const startX = displayRect.left + displayRect.width / 2;
+      const startY = displayRect.top + displayRect.height / 2;
+      
+      // Posición final (slot correspondiente)
+      const slot = document.querySelector(`[data-direction="${direction}"]`);
+      const slotRect = slot.getBoundingClientRect();
+      const endX = slotRect.left + slotRect.width / 2 - startX;
+      const endY = slotRect.top + slotRect.height / 2 - startY;
+      
+      // Posición media (para efecto de arco)
+      const midX = endX / 2;
+      const midY = endY / 2 - 100;
+      
+      particle.style.left = startX + 'px';
+      particle.style.top = startY + 'px';
+      particle.style.setProperty('--mid-x', midX + 'px');
+      particle.style.setProperty('--mid-y', midY + 'px');
+      particle.style.setProperty('--end-x', endX + 'px');
+      particle.style.setProperty('--end-y', endY + 'px');
+      
+      document.body.appendChild(particle);
+      
+      setTimeout(() => {
+        particle.remove();
+      }, 1000);
+    }
+    
+    function showGestureHint() {
+      gestureHint.classList.add('show');
+      setTimeout(() => {
+        gestureHint.classList.remove('show');
+      }, 3000);
+    }
+    
+    function activateTransferMode() {
+      console.log('Activating transfer mode');
+      transferMode = true;
+      virtualCalc.classList.add('show');
+      showOverlay('Modo Transferencia', 'Ingresa números y desliza para transferir');
+      setTimeout(() => {
+        overlay.classList.remove('show');
+      }, 2000);
+    }
+    
+    // Agregar botón de transferencia visible
+    function addTransferButton() {
+      const btn = document.createElement('button');
+      btn.className = 'btn btn-orange';
+      btn.textContent = 'Transfer';
+      btn.style.position = 'fixed';
+      btn.style.top = '60px';
+      btn.style.right = '20px';
+      btn.style.zIndex = '1000';
+      btn.style.padding = '10px 20px';
+      btn.style.borderRadius = '20px';
+      btn.onclick = () => {
+        magicMode = true;
+        indicator.classList.add('active');
+        activateTransferMode();
+      };
+      document.body.appendChild(btn);
+    }
+    
+    function clearVirtual() {
+      document.querySelectorAll('.virtual-slot').forEach(slot => {
+        slot.textContent = '';
+        slot.classList.remove('filled');
+      });
+    }
+    
+    function closeVirtual() {
+      transferMode = false;
+      virtualCalc.classList.remove('show');
+      gestureHint.classList.remove('show');
+      clearVirtual();
+    }
+    
+    // Inicializar botón de transferencia
+    addTransferButton();
+    
+    // Reducir umbral de gesto para móviles
+    if ('ontouchstart' in window) {
+      gestureThreshold = 30;
+      console.log('Mobile detected, gesture threshold reduced');
+    }
+  </script>
+</body>
+</html>
